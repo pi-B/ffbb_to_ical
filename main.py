@@ -8,7 +8,7 @@ from datetime import datetime as dt
 from datetime import timedelta
 from threading import Thread, Lock
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.DEBUG)
 
 MONTH_MAP = {
     "janv.": "01",
@@ -25,7 +25,8 @@ MONTH_MAP = {
     "déc.":  "12",
 }
 
-TCMS_URL = "https://competitions.ffbb.com/ligues/occ/comites/0031/clubs/occ0031007/equipes/200000005139285"
+# TCMS_URL    = "https://competitions.ffbb.com/ligues/occ/comites/0031/clubs/occ0031007/equipes/200000005139285"
+TCMS_URL  = "https://competitions.ffbb.com/ligues/naq/comites/0040/clubs/naq0040018/equipes/200000005137987"
 
 def GetYear(month: str):
     if int(month) < 7:
@@ -82,7 +83,8 @@ class Game:
         try:
             page = requests.get(self.Link, timeout=3)
         except requests.exceptions.Timeout:
-            logging.error(f"Could get response before timeout on {self.Link}")
+            logging.error(f"Could not get response before timeout on {self.Link}")
+            return
         if page.status_code != 200:
             logging.error(f"Could not load the link to this game info, {self.Opponent} / {self.Date} : {self.Link}")
             return 
@@ -123,9 +125,14 @@ class Game:
 
 def RetrieveGameInfo(url: str):
     games = {}
-    page = requests.get(url)
+    page = requests.get(url,
+                        headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0",
+                            "Accept-Language": "fr-FR,fr;q=0.9",
+                            })
+    
     if page.status_code != 200:
         logging.fatal(f"Could not retrieve the requested page at {url}\nError {page.status_code}")
+        exit(0)
     
     soup = bs(page._content, "html.parser")
     calendar_div = soup.find("div",{"id":"calendar"})
